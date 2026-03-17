@@ -301,15 +301,24 @@ void AlbumManager::removeUser()
 	// get user name
 	std::string userIdStr = getInputFromConsole("Enter user id: ");
 	int userId = std::stoi(userIdStr);
-	if ( !m_dataAccess.doesUserExists(userId) ) {
+	if (!m_dataAccess.doesUserExists(userId)) {
 		throw MyException("Error: There is no user with id @" + userIdStr + "\n");
 	}
 	const User& user = m_dataAccess.getUser(userId);
-	if (isCurrentAlbumSet() && userId == m_openAlbum.getOwnerId()) {
-		closeAlbum();
+
+	const std::list<Album>& albums = m_dataAccess.getAlbumsOfUser(user);
+
+	for (const auto& album : albums)
+	{
+		if (isCurrentAlbumSet() && userId == m_openAlbum.getOwnerId())
+		{
+			closeAlbum();
+		}
+		m_dataAccess.deleteAlbum(album.getName(), userId);
 	}
 
 	m_dataAccess.deleteUser(user);
+
 	std::cout << "User @" << userId << " deleted successfully." << std::endl;
 }
 
@@ -329,6 +338,7 @@ void AlbumManager::userStatistics()
 	const User& user = m_dataAccess.getUser(userId);
 
 	std::cout << "user @" << userId << " Statistics:" << std::endl << "--------------------" << std::endl <<
+		"  + Count of User's Albums: " << m_dataAccess.getAlbumsOfUser(user).size() << std::endl <<
 		"  + Count of Albums Tagged: " << m_dataAccess.countAlbumsTaggedOfUser(user) << std::endl <<
 		"  + Count of Tags: " << m_dataAccess.countTagsOfUser(user) << std::endl <<
 		"  + Avarage Tags per Alboum: " << m_dataAccess.averageTagsPerAlbumOfUser(user) << std::endl;
