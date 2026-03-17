@@ -301,15 +301,24 @@ void AlbumManager::removeUser()
 	// get user name
 	std::string userIdStr = getInputFromConsole("Enter user id: ");
 	int userId = std::stoi(userIdStr);
-	if ( !m_dataAccess.doesUserExists(userId) ) {
+	if (!m_dataAccess.doesUserExists(userId)) {
 		throw MyException("Error: There is no user with id @" + userIdStr + "\n");
 	}
 	const User& user = m_dataAccess.getUser(userId);
-	if (isCurrentAlbumSet() && userId == m_openAlbum.getOwnerId()) {
-		closeAlbum();
+
+	const std::list<Album>& albums = m_dataAccess.getAlbumsOfUser(user);
+
+	for (const auto& album : albums)
+	{
+		if (isCurrentAlbumSet() && userId == m_openAlbum.getOwnerId())
+		{
+			closeAlbum();
+		}
+		m_dataAccess.deleteAlbum(album.getName(), userId);
 	}
 
 	m_dataAccess.deleteUser(user);
+
 	std::cout << "User @" << userId << " deleted successfully." << std::endl;
 }
 
