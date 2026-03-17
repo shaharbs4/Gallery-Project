@@ -4,6 +4,7 @@
 #include "AlbumManager.h"
 #include <chrono>
 
+void printSystemDetails();
 
 int getCommandNumberFromUser()
 {
@@ -37,16 +38,8 @@ int main(void)
 	// initialize album manager
 	AlbumManager albumManager(dataAccess);
 
-
 	std::string albumName;
-	
-	std::cout << "Project developer: Shahar Ben Shushan" << std::endl;
-	
-	auto now = std::chrono::system_clock::now();
-	std::time_t current_time_t = std::chrono::system_clock::to_time_t(now);
-	std::tm* local_tm = std::localtime(&current_time_t);
-	std::cout << "Current date and time: " << std::put_time(local_tm, "%Y-%m-%d %H:%M:%S") << std::endl;
-	
+	printSystemDetails();
 	std::cout << "Welcome to Gallery!" << std::endl;
 	std::cout << "===================" << std::endl;
 	std::cout << "Type " << HELP << " to a list of all supported commands" << std::endl;
@@ -63,4 +56,12 @@ int main(void)
 	while (true);
 }
 
+void printSystemDetails()
+{
+	std::cout << "Project developer: Shahar Ben Shushan" << std::endl;
 
+	auto now = std::chrono::system_clock::now();
+	std::time_t current_time_t = std::chrono::system_clock::to_time_t(now);
+	std::tm* local_tm = std::localtime(&current_time_t);
+	std::cout << "Current date and time: " << std::put_time(local_tm, "%Y-%m-%d %H:%M:%S") << std::endl;
+}
