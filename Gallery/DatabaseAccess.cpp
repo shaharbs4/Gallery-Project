@@ -60,7 +60,6 @@ bool DatabaseAccess::open()
     if (errMsg)
     {
         std::cout << "SQL error: " << errMsg << std::endl;
-        sqlite3_free(errMsg);
     }
 
     return true;
@@ -85,7 +84,6 @@ void DatabaseAccess::clear()
     if (errMsg)
     {
         std::cout << "SQL error: " << errMsg << std::endl;
-        sqlite3_free(errMsg);
     }
 }
 
@@ -135,12 +133,40 @@ void DatabaseAccess::removePictureFromAlbumByName(const std::string&, const std:
 {
 }
 
-void DatabaseAccess::tagUserInPicture(const std::string&, const std::string&, int)
+void DatabaseAccess::tagUserInPicture(const std::string& albumName, const std::string& pictureName, int userId)
 {
+    std::string sql =
+        "INSERT INTO TAGS (PICTURE_ID, USER_ID) "
+        "SELECT P.ID, " + std::to_string(userId) + " "
+        "FROM PICTURES P "
+        "JOIN ALBUMS A ON P.ALBUM_ID = A.ID "
+        "WHERE P.NAME = '" + pictureName + "' "
+        "AND A.NAME = '" + albumName + "';";
+
+    char* errMsg = nullptr;
+    sqlite3_exec(m_db, sql.c_str(), nullptr, nullptr, &errMsg);
+    if (errMsg)
+    {
+        std::cout << "SQL error: " << errMsg << std::endl;
+    }
 }
 
-void DatabaseAccess::untagUserInPicture(const std::string&, const std::string&, int)
+void DatabaseAccess::untagUserInPicture(const std::string& albumName, const std::string& pictureName, int userId)
 {
+    std::string sql =
+        "DELETE FROM TAGS WHERE USER_ID = " + std::to_string(userId) +
+        " AND PICTURE_ID = ("
+        "SELECT P.ID FROM PICTURES P "
+        "JOIN ALBUMS A ON P.ALBUM_ID = A.ID "
+        "WHERE P.NAME = '" + pictureName + "' "
+        "AND A.NAME = '" + albumName + "');";
+
+    char* errMsg = nullptr;
+    sqlite3_exec(m_db, sql.c_str(), nullptr, nullptr, &errMsg);
+    if (errMsg)
+    {
+        std::cout << "SQL error: " << errMsg << std::endl;
+    }
 }
 
 // ==================== Users ============================
@@ -154,12 +180,28 @@ User DatabaseAccess::getUser(int)
     throw std::runtime_error("getUser not implemented yet");
 }
 
-void DatabaseAccess::createUser(User&)
+void DatabaseAccess::createUser(User& user)
 {
+    std::string sql = "INSERT INTO USERS (ID, NAME) VALUES (" + std::to_string(user.getId()) + ", '" + user.getName() + "'); ";
+
+    char* errMsg = nullptr;
+    sqlite3_exec(m_db, sql.c_str(), nullptr, nullptr, &errMsg);
+    if (errMsg)
+    {
+        std::cout << "SQL error: " << errMsg << std::endl;
+    }
 }
 
-void DatabaseAccess::deleteUser(const User&)
+void DatabaseAccess::deleteUser(const User& user)
 {
+    std::string sql = "DELETE FROM USERS WHERE ID = " + std::to_string(user.getId()) + ";";
+
+    char* errMsg = nullptr;
+    sqlite3_exec(m_db, sql.c_str(), nullptr, nullptr, &errMsg);
+    if (errMsg)
+    {
+        std::cout << "SQL error: " << errMsg << std::endl;
+    }
 }
 
 bool DatabaseAccess::doesUserExists(int)
