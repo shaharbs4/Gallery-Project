@@ -5,6 +5,7 @@ extern "C" {
 }
 #include <string>
 #include <iostream>
+#include <vector>
 
 class DatabaseAccess : public IDataAccess
 {
