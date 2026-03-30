@@ -3,6 +3,7 @@
 #include "MemoryAccess.h"
 #include "AlbumManager.h"
 #include <chrono>
+#include "DatabaseAccess.h"
 
 void printSystemDetails();
 
@@ -33,7 +34,7 @@ int getCommandNumberFromUser()
 int main(void)
 {
 	// initialization data access
-	MemoryAccess dataAccess;
+	DatabaseAccess dataAccess("gallery.db");
 
 	// initialize album manager
 	AlbumManager albumManager(dataAccess);
