@@ -4,12 +4,14 @@
 #include "MyException.h"
 #include "AlbumNotOpenException.h"
 
+HANDLE AlbumManager::childProcess = NULL;//initialize the static member of the class
 
 AlbumManager::AlbumManager(IDataAccess& dataAccess) :
     m_dataAccess(dataAccess), m_nextPictureId(100), m_nextUserId(200)
 {
 	// Left empty
 	m_dataAccess.open();
+	SetConsoleCtrlHandler(ConsoleHandler, TRUE);// Register the console control handler
 }
 
 void AlbumManager::executeCommand(CommandType command) {
@@ -207,6 +209,56 @@ void AlbumManager::showPicture()
 	// Can lead to privileges escalation
 	// You will replace it on WinApi Lab(bonus)
 	system(pic.getPath().c_str()); 
+}
+
+void AlbumManager::openPicture()
+{
+	refreshOpenAlbum();
+
+	std::string picName = getInputFromConsole("Enter picture name: ");
+
+	Picture pic = m_dataAccess.getPictureByName(m_openAlbum.getName(), picName);//get picture from database
+
+	if (!fileExistsOnDisk(pic.getPath()))//check if picture exist on disk
+	{
+		throw MyException("Error: File does not exist on disk.\n");
+	}
+
+	std::cout << "Choose program:\n";
+	std::cout << "1. Paint\n";
+	std::cout << "2. IrfanView\n";
+
+	std::string choice = getInputFromConsole("Enter choice: ");//get user choice
+
+	//open picture with program
+	if (choice == "1")
+		openWithProgram("mspaint.exe", pic.getPath());
+	else if (choice == "2")
+		openWithProgram("C:\\Program Files\\IrfanView\\i_view64.exe", pic.getPath());
+	else
+		throw MyException("Error: Invalid choice\n");
+}
+
+void AlbumManager::openWithProgram(const std::string& program, const std::string& path)
+{
+    STARTUPINFO si = { sizeof(si) };
+    PROCESS_INFORMATION pi;
+
+    std::string cmd = program + " \"" + path + "\"";
+    // Create a modifiable buffer for CreateProcess
+    std::vector<char> cmdBuffer(cmd.begin(), cmd.end());
+	cmdBuffer.push_back('\0');// Null-terminate the buffer
+
+	if (!CreateProcess(NULL, cmdBuffer.data(), NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi))//create process to open picture with the chosen program
+    {
+        throw MyException("Error: Failed to open program\n");
+    }
+
+	childProcess = pi.hProcess;//store the handle of the child process to be able to kill it if needed
+	WaitForSingleObject(pi.hProcess, INFINITE);//wait for the process to finish
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+	childProcess = NULL;
 }
 
 void AlbumManager::tagUserInPicture()
@@ -421,6 +473,24 @@ bool AlbumManager::isCurrentAlbumSet() const
     return !m_currentAlbumName.empty();
 }
 
+BOOL WINAPI AlbumManager::ConsoleHandler(DWORD signal)
+{
+	if (signal == CTRL_C_EVENT)//if Ctrl+C is pressed, terminate the child process if it is running
+	{
+		if (childProcess != NULL)//if there is a child process running, terminate it before exiting
+		{
+			TerminateProcess(childProcess, 0);
+			CloseHandle(childProcess);
+			childProcess = NULL;
+
+			std::cout << "\nExternal program terminated.\n";
+			return TRUE;
+		}
+	}
+
+	return FALSE;
+}
+
 const std::vector<struct CommandGroup> AlbumManager::m_prompts  = {
 	{
 		"Supported Albums Operations:\n----------------------------",
@@ -442,7 +512,8 @@ const std::vector<struct CommandGroup> AlbumManager::m_prompts  = {
 			{ LIST_PICTURES  , "List pictures." },
 			{ TAG_USER		 , "Tag user." },
 			{ UNTAG_USER	 , "Untag user." },
-			{ LIST_TAGS		 , "List tags." }
+			{ LIST_TAGS		 , "List tags." },
+			{ OPEN_PICTURE   , "Open Picture"}//add option
 		}
 	},
 	{
@@ -485,6 +556,7 @@ const std::map<CommandType, AlbumManager::handler_func_t> AlbumManager::m_comman
 	{ TAG_USER, &AlbumManager::tagUserInPicture, },
 	{ UNTAG_USER, &AlbumManager::untagUserInPicture },
 	{ LIST_TAGS, &AlbumManager::listUserTags },
+	{ OPEN_PICTURE, &AlbumManager::openPicture },//add option
 	{ ADD_USER, &AlbumManager::addUser },
 	{ REMOVE_USER, &AlbumManager::removeUser },
 	{ LIST_OF_USER, &AlbumManager::listUsers },

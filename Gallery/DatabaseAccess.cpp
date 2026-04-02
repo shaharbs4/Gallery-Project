@@ -442,6 +442,34 @@ void DatabaseAccess::untagUserInPicture(const std::string& albumName, const std:
         throw std::runtime_error(errMsg);
 }
 
+Picture DatabaseAccess::getPictureByName(const std::string& albumName, const std::string& pictureName)//for open picture command
+{
+    table t;
+
+    std::string sql =
+        "SELECT P.ID, P.NAME, P.LOCATION, P.CREATION_DATE "
+        "FROM PICTURES P "
+        "JOIN ALBUMS A ON P.ALBUM_ID = A.ID "
+        "WHERE P.NAME = '" + pictureName + "' "
+        "AND A.NAME = '" + albumName + "';";
+
+    char* errMsg = nullptr;
+
+    int res = sqlite3_exec(m_db, sql.c_str(), callback, &t, &errMsg);
+    if (res != SQLITE_OK)
+        throw std::runtime_error(errMsg);
+
+    if (t.empty())
+        throw std::runtime_error("Picture not found");
+
+    //create picture object
+    Picture pic(std::stoi(t[0][0]), t[0][1]);
+    pic.setPath(t[0][2]);
+    pic.setCreationDate(t[0][3]);
+
+    return pic;
+}
+
 //statistics
 int DatabaseAccess::countAlbumsOwnedOfUser(const User& user)
 {
