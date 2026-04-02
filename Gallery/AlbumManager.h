@@ -3,6 +3,7 @@
 #include "Constants.h"
 #include "MemoryAccess.h"
 #include "Album.h"
+#include <windows.h>
 
 
 class AlbumManager
@@ -13,7 +14,7 @@ public:
 	void executeCommand(CommandType command);
 	void printHelp() const;
 
-	using handler_func_t = void (AlbumManager::*)(void);    
+	using handler_func_t = void (AlbumManager::*)(void);   
 
 private:
     int m_nextPictureId{};
@@ -36,6 +37,8 @@ private:
 	void removePictureFromAlbum();
 	void listPicturesInAlbum();
 	void showPicture();
+	void openPicture();
+	void openWithProgram(const std::string& program, const std::string& path);
 
 	// tags related
 	void tagUserInPicture();
@@ -60,6 +63,9 @@ private:
 
 	static const std::vector<struct CommandGroup> m_prompts;
 	static const std::map<CommandType, handler_func_t> m_commands;
+
+	static HANDLE childProcess;
+	static BOOL WINAPI ConsoleHandler(DWORD signal);
 
 };
 
