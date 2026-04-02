@@ -22,6 +22,7 @@ enum CommandType
 	TAG_USER,
 	UNTAG_USER,
 	LIST_TAGS,
+	OPEN_PICTURE,//add option
 
 	// User operations
 	ADD_USER,
